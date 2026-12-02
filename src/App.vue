@@ -1,0 +1,414 @@
+<script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+
+const guestName = ref('');
+const reply = ref('Chắc chắn mình sẽ đến!');
+const message = ref('');
+const submitted = ref(false);
+const inkTrail = ref([]);
+const inviteCard = ref(null);
+const starCanvas = ref(null);
+const mapUrl = 'https://maps.app.goo.gl/hiutpiepV77BgCFP6';
+const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(mapUrl)}`;
+const dustLayer = ref(null);
+const dustParticles = ref([]);
+let revealObserver;
+let lastParticleCount = 0;
+let pointerFrame = 0;
+let reduceMotionQuery;
+let lastInkPoint = null;
+let lastInkTime = 0;
+let nextInkId = 0;
+let starFrame = 0;
+let stars = [];
+let starContext;
+let starMotionQuery;
+let starCanvasWidth = 0;
+let starCanvasHeight = 0;
+const starColors = ['#FFFDF5', '#FFF8E7', '#FFF9EC'];
+
+const dustColors = ['#e8d9b8', '#e2d1aa', '#f1e4c8', '#eadbbd'];
+
+function createDustParticle() {
+  const duration = 4 + Math.random() * 4;
+  const isLeftSide = Math.random() < 0.5;
+
+  return {
+    id: Math.random().toString(36).slice(2),
+    x: isLeftSide ? Math.random() * 24 : 76 + Math.random() * 24,
+    y: Math.random() * 100,
+    size: 3 + Math.random() * 3,
+    opacity: 0.12 + Math.random() * 0.1,
+    duration,
+    delay: -Math.random() * duration,
+    drift: (Math.random() - 0.5) * 90,
+    rise: 70 + Math.random() * 150,
+    blur: Math.random() * 0.35,
+    color: dustColors[Math.floor(Math.random() * dustColors.length)],
+  };
+}
+
+function updateDustParticles() {
+  const isMobile = window.matchMedia('(max-width: 640px)').matches;
+  const nextCount = isMobile ? 12 : 42;
+  if (nextCount === lastParticleCount) return;
+
+  lastParticleCount = nextCount;
+  dustParticles.value = Array.from({ length: nextCount }, createDustParticle);
+}
+
+function updateDustParallax(event) {
+  if (!dustLayer.value || reduceMotionQuery?.matches || pointerFrame) return;
+
+  const x = ((event.clientX / window.innerWidth) - 0.5) * 10;
+  const y = ((event.clientY / window.innerHeight) - 0.5) * 10;
+  pointerFrame = window.requestAnimationFrame(() => {
+    dustLayer.value?.style.setProperty('--parallax-x', `${x}px`);
+    dustLayer.value?.style.setProperty('--parallax-y', `${y}px`);
+    pointerFrame = 0;
+  });
+}
+
+function resetDustParallax() {
+  if (pointerFrame) {
+    window.cancelAnimationFrame(pointerFrame);
+    pointerFrame = 0;
+  }
+  dustLayer.value?.style.setProperty('--parallax-x', '0px');
+  dustLayer.value?.style.setProperty('--parallax-y', '0px');
+}
+
+function addInkTrail(event) {
+  if (reduceMotionQuery?.matches || !inviteCard.value) return;
+
+  const bounds = inviteCard.value.getBoundingClientRect();
+  const x = event.clientX - bounds.left;
+  const y = event.clientY - bounds.top;
+  const now = performance.now();
+  const distance = lastInkPoint ? Math.hypot(x - lastInkPoint.x, y - lastInkPoint.y) : Infinity;
+
+  if (distance < 24 && now - lastInkTime < 90) return;
+
+  lastInkPoint = { x, y };
+  lastInkTime = now;
+  inkTrail.value.push({
+    id: nextInkId++,
+    x,
+    y,
+    size: 20 + Math.random() * 24,
+    rotation: Math.random() * 360,
+    opacity: 0.1 + Math.random() * 0.07,
+  });
+
+  if (inkTrail.value.length > 28) inkTrail.value.shift();
+}
+
+function clearInkTrail() {
+  lastInkPoint = null;
+}
+
+function seedStars() {
+  const canvas = starCanvas.value;
+  if (!canvas) return;
+
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const inviteBounds = inviteCard.value?.getBoundingClientRect();
+  const isMobile = window.matchMedia('(max-width: 640px)').matches;
+  const sideWidth = Math.max(0, Math.min(inviteBounds?.left ?? width * 0.18, width * 0.18));
+  const leftRange = isMobile
+    ? [20, Math.max(24, width * 0.1)]
+    : sideWidth > 28
+    ? [12, sideWidth - 12]
+    : [12, Math.max(18, width * 0.16)];
+  const rightRange = isMobile
+    ? [Math.min(width - 24, width * 0.9), width - 20]
+    : null;
+  const rightStart = inviteBounds && width - inviteBounds.right > 28
+    ? inviteBounds.right + 12
+    : width * 0.84;
+  const resolvedRightRange = rightRange ?? [Math.min(rightStart, width - 18), width - 12];
+  const count = isMobile ? 12 : 32;
+
+  starCanvasWidth = width;
+  starCanvasHeight = height;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  starContext = canvas.getContext('2d');
+  starContext?.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  stars = Array.from({ length: count }, (_, index) => {
+    const range = index % 2 === 0 ? leftRange : resolvedRightRange;
+    const minX = Math.min(range[0], range[1]);
+    const maxX = Math.max(range[0], range[1]);
+    return {
+      x: minX + Math.random() * (maxX - minX),
+      y: Math.random() * height,
+      size: 20,
+      phase: Math.random(),
+      opacity: 0.45 + Math.random() * 0.1,
+      color: starColors[Math.floor(Math.random() * starColors.length)],
+    };
+  });
+}
+
+function drawFourPointStar(context, star, scale, alpha) {
+  const radius = star.size * 0.5 * scale;
+  const inner = radius * 0.3;
+  context.save();
+  context.translate(star.x, star.y);
+  context.globalCompositeOperation = 'source-over';
+  context.globalAlpha = alpha;
+  context.fillStyle = star.color;
+  context.beginPath();
+  context.moveTo(0, -radius);
+  context.quadraticCurveTo(inner * 0.75, -inner * 0.75, radius, 0);
+  context.quadraticCurveTo(inner * 0.75, inner * 0.75, 0, radius);
+  context.quadraticCurveTo(-inner * 0.75, inner * 0.75, -radius, 0);
+  context.quadraticCurveTo(-inner * 0.75, -inner * 0.75, 0, -radius);
+  context.fill();
+  context.restore();
+}
+
+function renderStars(timestamp = performance.now()) {
+  const context = starContext;
+  if (!context || !starCanvas.value) return;
+
+  context.clearRect(0, 0, starCanvasWidth, starCanvasHeight);
+  const reducedMotion = starMotionQuery?.matches;
+  stars.forEach((star) => {
+    const phase = reducedMotion ? 0.72 : ((timestamp / 3000 + star.phase) % 1);
+    const twinkle = reducedMotion ? 0.8 : Math.sin(Math.PI * phase);
+    const fade = 0.18 + Math.pow(Math.max(0, twinkle), 0.72) * 0.82;
+    const scale = reducedMotion ? 0.92 : 0.78 + fade * 0.26;
+    drawFourPointStar(context, star, scale, star.opacity * fade);
+  });
+
+  if (!reducedMotion && !document.hidden) {
+    starFrame = window.requestAnimationFrame(renderStars);
+  }
+}
+
+function startStarAnimation() {
+  if (starFrame) window.cancelAnimationFrame(starFrame);
+  starFrame = 0;
+  renderStars();
+}
+
+function handleStarMotionChange() {
+  startStarAnimation();
+}
+
+function handleStarVisibilityChange() {
+  if (document.hidden) {
+    if (starFrame) window.cancelAnimationFrame(starFrame);
+    starFrame = 0;
+  } else {
+    startStarAnimation();
+  }
+}
+
+function handleStarResize() {
+  seedStars();
+  startStarAnimation();
+}
+
+onMounted(() => {
+  reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  starMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  updateDustParticles();
+  seedStars();
+  startStarAnimation();
+  window.addEventListener('resize', updateDustParticles, { passive: true });
+  window.addEventListener('resize', handleStarResize, { passive: true });
+  window.addEventListener('pointermove', updateDustParallax, { passive: true });
+  window.addEventListener('blur', resetDustParallax);
+  document.addEventListener('visibilitychange', handleStarVisibilityChange);
+  starMotionQuery.addEventListener?.('change', handleStarMotionChange);
+  reduceMotionQuery.addEventListener?.('change', resetDustParallax);
+
+  const detailSection = document.getElementById('idetails');
+  const revealItems = detailSection?.querySelectorAll('[data-reveal]') ?? [];
+  if (reduceMotionQuery.matches || !('IntersectionObserver' in window)) {
+    revealItems.forEach((item) => item.classList.add('is-visible'));
+  } else {
+    revealObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.14, rootMargin: '0px 0px -36px 0px' });
+    revealItems.forEach((item) => revealObserver.observe(item));
+  }
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateDustParticles);
+  window.removeEventListener('resize', handleStarResize);
+  window.removeEventListener('pointermove', updateDustParallax);
+  window.removeEventListener('blur', resetDustParallax);
+  document.removeEventListener('visibilitychange', handleStarVisibilityChange);
+  starMotionQuery?.removeEventListener?.('change', handleStarMotionChange);
+  reduceMotionQuery?.removeEventListener?.('change', resetDustParallax);
+  revealObserver?.disconnect();
+  if (pointerFrame) window.cancelAnimationFrame(pointerFrame);
+  if (starFrame) window.cancelAnimationFrame(starFrame);
+});
+
+function openDetails() {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('idetails')?.scrollIntoView({
+    behavior: reduceMotion ? 'auto' : 'smooth',
+    block: 'start',
+  });
+}
+
+function submitRSVP() {
+  submitted.value = true;
+}
+</script>
+
+<template>
+  <div ref="dustLayer" class="gold-dust" aria-hidden="true">
+    <div class="gold-dust__parallax">
+      <span
+        v-for="particle in dustParticles"
+        :key="particle.id"
+        class="gold-dust__particle"
+        :style="{
+          left: `${particle.x}%`,
+          top: `${particle.y}%`,
+          '--particle-size': `${particle.size}px`,
+          '--particle-opacity': particle.opacity,
+          '--particle-duration': `${particle.duration}s`,
+          '--particle-delay': `${particle.delay}s`,
+          '--particle-drift': `${particle.drift}px`,
+          '--particle-rise': `${-particle.rise}px`,
+          '--particle-blur': `${particle.blur}px`,
+          '--particle-color': particle.color,
+        }"
+      ></span>
+    </div>
+  </div>
+  <canvas ref="starCanvas" class="golden-star-canvas" aria-hidden="true"></canvas>
+  <main id="invite" ref="inviteCard" @pointermove="addInkTrail" @pointerleave="clearInkTrail">
+    <div class="ink-trail" aria-hidden="true">
+      <span
+        v-for="spot in inkTrail"
+        :key="spot.id"
+        class="ink-trail__spot"
+        :style="{
+          left: `${spot.x}px`,
+          top: `${spot.y}px`,
+          '--ink-size': `${spot.size}px`,
+          '--ink-rotation': `${spot.rotation}deg`,
+          '--ink-opacity': spot.opacity,
+        }"
+      ></span>
+    </div>
+    <section class="hero">
+      <div class="frame"></div>
+      <div class="tiny">You are invited</div>
+      <svg class="glasses" width="100" height="70" viewBox="0 0 100 70" fill="none" stroke="#8d4e55" stroke-width="1.2" aria-hidden="true">
+        <path d="M18 10L23 31Q34 45 45 31L50 10ZM34 38V60M22 60H46M52 10L57 31Q68 45 79 31L84 10ZM68 38V60M56 60H80" />
+        <path d="M22 24H46M56 24H80" />
+        <path class="spark" d="M48 0V8M44 4H52M91 14V22M87 18H95" />
+      </svg>
+      <h1>Intimate<br /><i>Party.</i></h1>
+      <div class="script">Một hành trình khởi đầu mới của anh chị</div>
+      <p>Không cần một dịp thật đặc biệt.<br />Chỉ cần những người thật đặc biệt.</p>
+      <button type="button" @click="openDetails">MỞ LỜI MỜI &nbsp; ↓</button>
+    </section>
+
+    <section id="idetails" class="details">
+      <span class="paper-corner paper-corner--top-left" aria-hidden="true"></span>
+      <span class="paper-corner paper-corner--top-right" aria-hidden="true"></span>
+      <span class="paper-corner paper-corner--bottom-left" aria-hidden="true"></span>
+      <span class="paper-corner paper-corner--bottom-right" aria-hidden="true"></span>
+
+      <header class="details-heading" data-reveal>
+        <div class="editorial-label">A gathering of love</div>
+        <div class="ornament-divider" aria-hidden="true"><span>✦</span></div>
+        <h2 class="family-heading"><span>From two homes</span><i>to one family</i></h2>
+        <p class="description">Một cuộc gặp gỡ không chỉ để thêm hiểu nhau, mà còn để đón nhận nhau như những người thân trong gia đình.</p>
+      </header>
+
+      <div class="event-calendar" data-reveal aria-label="Thứ Bảy, ngày 2 tháng 1 năm 2027 lúc 8 giờ">
+        <div class="calendar-side calendar-side--left">
+          <span>Thứ Bảy</span>
+          <span>8:00</span>
+        </div>
+        <div class="calendar-day">02</div>
+        <div class="calendar-side calendar-side--right">
+          <span>Tháng 01</span>
+          <span>2027</span>
+        </div>
+      </div>
+
+      <article class="location-card" data-reveal>
+        <div class="location-title">
+          <svg class="location-icon" viewBox="0 0 24 28" fill="none" aria-hidden="true">
+            <path d="M20.5 11.5c0 6.3-8.5 14-8.5 14s-8.5-7.7-8.5-14a8.5 8.5 0 1 1 17 0Z" />
+            <circle cx="12" cy="11.5" r="2.8" />
+          </svg>
+          <h3>Địa điểm tổ chức</h3>
+        </div>
+        <a
+          class="route-button"
+          :href="mapUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Xem đường đi ↗</a>
+        <div class="map-qr">
+          <img :src="qrImageUrl" alt="Mã QR mở địa điểm trên Google Maps" width="176" height="176" loading="lazy" />
+          <span>Quét mã để mở bản đồ</span>
+          <a :href="mapUrl" target="_blank" rel="noopener noreferrer">Hoặc mở link Google Maps</a>
+        </div>
+      </article>
+
+      <div class="dress-code-section" data-reveal>
+        <div class="ornament-divider ornament-divider--small" aria-hidden="true"><span>♡</span></div>
+        <div class="tiny">Dress code</div>
+        <div class="dress-code" aria-label="Màu trang phục gợi ý">
+          <span title="Trắng" class="swatch swatch-white"></span>
+          <span title="Be" class="swatch swatch-beige"></span>
+          <span title="Đỏ rượu vang" class="swatch swatch-wine"></span>
+          <span title="Nâu trầm" class="swatch swatch-brown"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="rsvp">
+      <div class="tiny">Kindly reply</div>
+      <h2>Hẹn gặp bạn nhé!</h2>
+      <p>Sự có mặt của bạn sẽ làm buổi tối này thêm trọn vẹn.</p>
+      <form v-if="!submitted" @submit.prevent="submitRSVP">
+        <label class="form-field" for="guest-name">
+          <span>Tên của bạn</span>
+          <input id="guest-name" v-model.trim="guestName" autocomplete="name" placeholder="Ví dụ: Minh Anh" required />
+        </label>
+        <label class="form-field" for="attendance-reply">
+          <span>Bạn có thể tham dự không?</span>
+          <select id="attendance-reply" v-model="reply">
+            <option>Chắc chắn mình sẽ đến!</option>
+            <option>Tiếc quá, mình không tham dự được</option>
+          </select>
+        </label>
+        <label class="form-field" for="guest-message">
+          <span>Lời nhắn <small>(không bắt buộc)</small></span>
+          <input id="guest-message" v-model="message" placeholder="Một lời nhắn nhỏ" />
+        </label>
+        <button type="submit">GỬI XÁC NHẬN ♡</button>
+      </form>
+      <div v-else class="thanks" role="status">
+        Cảm ơn {{ guestName }}! ♡ Đã hoàn thành xác nhận thử nghiệm.
+      </div>
+    </section>
+
+    <div class="foot">Good food. Good friends. Good memories.</div>
+  </main>
+</template>
