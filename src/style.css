@@ -52,10 +52,13 @@ body {
 #invite {
   position: relative;
   z-index: 1;
-  max-width: 760px;
-  margin: auto;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 0;
   background: #efe3cf;
   color: #702d3c;
   font-family: Georgia, serif;
@@ -65,6 +68,55 @@ body {
 #invite > *:not(.star-trail) {
   position: relative;
   z-index: 1;
+}
+
+.page-turn-enter-active,
+.page-turn-leave-active {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.page-turn-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.page-turn-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.page-controls {
+  display: flex;
+  max-width: 500px;
+  margin: 30px auto 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.page-controls button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #a88477;
+  background: transparent;
+  color: #702d3c;
+  font: 12px Arial, sans-serif;
+  letter-spacing: 0.3px;
+}
+
+.page-controls button:hover {
+  transform: none;
+  background: #702d3c;
+  color: #f8eddb;
+}
+
+.page-controls--rsvp button {
+  border-color: #f8eddb;
+  color: #f8eddb;
+}
+
+.page-controls--rsvp button:hover {
+  background: #5b2431;
 }
 
 .star-trail {
@@ -99,8 +151,9 @@ body {
 .hero {
   position: relative;
   display: flex;
-  min-height: 460px;
-  padding: 40px 24px 36px;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(52px, 8vh, 88px) 24px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -166,7 +219,8 @@ button:focus-visible,
 .route-button:focus-visible,
 .map-qr a:focus-visible,
 .rsvp input:focus-visible,
-.rsvp select:focus-visible {
+.rsvp select:focus-visible,
+.rsvp textarea:focus-visible {
   outline: 3px solid #c99f58;
   outline-offset: 3px;
 }
@@ -178,8 +232,14 @@ button:hover {
 
 .details {
   position: relative;
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
   overflow: hidden;
-  padding: 54px 42px 42px;
+  padding: clamp(48px, 7vh, 84px) 24px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   border: 1px solid #a8847777;
   background: #f6f0e5;
 }
@@ -433,10 +493,31 @@ button:hover {
 .swatch-brown { background: #4b3e36; }
 
 .rsvp {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
   padding: 35px 24px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   background: #702d3c;
   color: #f8eddb;
 }
+
+.rsvp-page {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex-direction: column;
+  background: #702d3c;
+}
+
+.rsvp-page .rsvp {
+  min-height: 0;
+  flex: 1;
+}
+
+.rsvp-page .foot { color: #f8eddb; }
 
 .rsvp p {
   margin: 12px auto;
@@ -444,7 +525,8 @@ button:hover {
 }
 
 .rsvp input,
-.rsvp select {
+.rsvp select,
+.rsvp textarea {
   display: block;
   width: 100%;
   max-width: 330px;
@@ -457,7 +539,8 @@ button:hover {
   font: 16px Arial, sans-serif;
 }
 
-.rsvp input::placeholder { color: #e5cbc6; }
+.rsvp input::placeholder,
+.rsvp textarea::placeholder { color: #e5cbc6; }
 .rsvp option { background: #efe3cf; color: #4a2630; }
 
 .rsvp select {
@@ -496,8 +579,15 @@ button:hover {
 }
 
 .form-field input,
-.form-field select {
+.form-field select,
+.form-field textarea {
   margin: 0;
+}
+
+.form-field textarea {
+  min-height: 96px;
+  line-height: 1.5;
+  resize: vertical;
 }
 
 .rsvp button {
@@ -561,6 +651,15 @@ button:hover {
   padding: 22px;
   font-size: 14px;
   font-style: italic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-turn-enter-active,
+  .page-turn-leave-active { transition: none; }
+}
+
+@media (max-width: 380px) {
+  .page-controls button { padding-inline: 10px; font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

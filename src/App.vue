@@ -2,12 +2,13 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 const guestName = ref('');
-const phone = ref('');
 const reply = ref('Chắc chắn mình sẽ đến!');
 const message = ref('');
 const submitted = ref(false);
 const submitting = ref(false);
 const submitError = ref('');
+const activePage = ref(0);
+const pageHeading = ref(null);
 const starTrail = ref([]);
 const inviteCard = ref(null);
 const starCanvas = ref(null);
@@ -234,20 +235,6 @@ onMounted(() => {
   starMotionQuery.addEventListener?.('change', handleStarMotionChange);
   reduceMotionQuery.addEventListener?.('change', resetDustParallax);
 
-  const detailSection = document.getElementById('idetails');
-  const revealItems = detailSection?.querySelectorAll('[data-reveal]') ?? [];
-  if (reduceMotionQuery.matches || !('IntersectionObserver' in window)) {
-    revealItems.forEach((item) => item.classList.add('is-visible'));
-  } else {
-    revealObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('is-visible');
-        observer.unobserve(entry.target);
-      });
-    }, { threshold: 0.14, rootMargin: '0px 0px -36px 0px' });
-    revealItems.forEach((item) => revealObserver.observe(item));
-  }
 });
 
 onBeforeUnmount(() => {
@@ -263,12 +250,36 @@ onBeforeUnmount(() => {
   if (starFrame) window.cancelAnimationFrame(starFrame);
 });
 
-function openDetails() {
+function goToPage(index) {
+  if (index < 0 || index > 2 || index === activePage.value) return;
+
+  revealObserver?.disconnect();
+  revealObserver = undefined;
+  activePage.value = index;
+
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.getElementById('idetails')?.scrollIntoView({
-    behavior: reduceMotion ? 'auto' : 'smooth',
-    block: 'start',
-  });
+  window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+
+function onPageEntered() {
+  pageHeading.value?.focus({ preventScroll: true });
+  if (activePage.value !== 1) return;
+
+  const detailSection = document.getElementById('idetails');
+  const revealItems = detailSection?.querySelectorAll('[data-reveal]') ?? [];
+  if (reduceMotionQuery?.matches || !('IntersectionObserver' in window)) {
+    revealItems.forEach((item) => item.classList.add('is-visible'));
+    return;
+  }
+
+  revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.14, rootMargin: '0px 0px -36px 0px' });
+  revealItems.forEach((item) => revealObserver.observe(item));
 }
 
 async function submitRSVP() {
@@ -283,7 +294,6 @@ async function submitRSVP() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         guestName: guestName.value,
-        phone: phone.value,
         reply: reply.value,
         message: message.value,
       }),
@@ -342,7 +352,8 @@ async function submitRSVP() {
         </svg>
       </span>
     </div>
-    <section class="hero">
+    <Transition name="page-turn" mode="out-in" @after-enter="onPageEntered">
+    <section v-if="activePage === 0" key="invitation" class="hero">
       <div class="frame"></div>
       <div class="tiny">You are invited</div>
       <svg class="glasses" width="100" height="70" viewBox="0 0 100 70" fill="none" stroke="#8d4e55" stroke-width="1.2" aria-hidden="true">
@@ -350,13 +361,13 @@ async function submitRSVP() {
         <path d="M22 24H46M56 24H80" />
         <path class="spark" d="M48 0V8M44 4H52M91 14V22M87 18H95" />
       </svg>
-      <h1>Intimate<br /><i>Party.</i></h1>
-      <div class="script">Một hành trình khởi đầu mới của anh chị</div>
+      <h1 ref="pageHeading" tabindex="-1">Intimate<br /><i>Party.</i></h1>
+      <div class="script">Một hành trình khởi đầu mới của tụi mình</div>
       <p>Không cần một dịp thật đặc biệt.<br />Chỉ cần những người thật đặc biệt.</p>
-      <button type="button" @click="openDetails">MỞ LỜI MỜI &nbsp; ↓</button>
+      <button type="button" @click="goToPage(1)">MỞ LỜI MỜI &nbsp; ↓</button>
     </section>
 
-    <section id="idetails" class="details">
+    <section v-else-if="activePage === 1" id="idetails" key="event-details" class="details">
       <span class="paper-corner paper-corner--top-left" aria-hidden="true"></span>
       <span class="paper-corner paper-corner--top-right" aria-hidden="true"></span>
       <span class="paper-corner paper-corner--bottom-left" aria-hidden="true"></span>
@@ -365,7 +376,7 @@ async function submitRSVP() {
       <header class="details-heading" data-reveal>
         <div class="editorial-label">A gathering of love</div>
         <div class="ornament-divider" aria-hidden="true"><span>✦</span></div>
-        <h2 class="family-heading"><span>From two homes</span><i>to one family</i></h2>
+        <h2 ref="pageHeading" tabindex="-1" class="family-heading"><span>From two homes</span><i>to one family</i></h2>
         <p class="description">Một cuộc gặp gỡ không chỉ để thêm hiểu nhau, mà còn để đón nhận nhau như những người thân trong gia đình.</p>
       </header>
 
@@ -397,8 +408,6 @@ async function submitRSVP() {
         >Xem đường đi ↗</a>
         <div class="map-qr">
           <img :src="qrImageUrl" alt="Mã QR mở địa điểm trên Google Maps" width="176" height="176" loading="lazy" />
-          <span>Quét mã để mở bản đồ</span>
-          <a :href="mapUrl" target="_blank" rel="noopener noreferrer">Hoặc mở link Google Maps</a>
         </div>
       </article>
 
@@ -412,30 +421,21 @@ async function submitRSVP() {
           <span title="Nâu trầm" class="swatch swatch-brown"></span>
         </div>
       </div>
+      <nav class="page-controls" aria-label="Điều hướng trang sự kiện">
+        <button type="button" class="page-controls__back" @click="goToPage(0)">← Lời mời</button>
+        <button type="button" class="page-controls__next" @click="goToPage(2)">Xác nhận →</button>
+      </nav>
     </section>
 
+    <div v-else key="rsvp" class="rsvp-page">
     <section class="rsvp">
       <div class="tiny">Kindly reply</div>
-      <h2>Hẹn gặp bạn nhé!</h2>
-      <p>Sự có mặt của bạn sẽ làm buổi tối này thêm trọn vẹn.</p>
+      <h2 ref="pageHeading" tabindex="-1">Hẹn gặp bạn nhé!</h2>
+      <p>Sự có mặt của bạn sẽ làm buổi gặp gỡ này thêm trọn vẹn.</p>
       <form v-if="!submitted" @submit.prevent="submitRSVP">
         <label class="form-field" for="guest-name">
           <span>Tên của bạn</span>
-          <input id="guest-name" v-model.trim="guestName" autocomplete="name" maxlength="120" placeholder="Ví dụ: Minh Anh" required />
-        </label>
-        <label class="form-field" for="guest-phone">
-          <span>Số điện thoại <small>(không bắt buộc)</small></span>
-          <input
-            id="guest-phone"
-            v-model.trim="phone"
-            type="tel"
-            inputmode="tel"
-            autocomplete="tel"
-            minlength="8"
-            maxlength="20"
-            pattern="[+()0-9 .-]{8,20}"
-            placeholder="Ví dụ: 0912 345 678"
-          />
+          <input id="guest-name" v-model.trim="guestName" autocomplete="name" maxlength="120" placeholder="Mình nên gọi bạn là gì nhỉ?" required />
         </label>
         <label class="form-field" for="attendance-reply">
           <span>Bạn có thể tham dự không?</span>
@@ -445,8 +445,8 @@ async function submitRSVP() {
           </select>
         </label>
         <label class="form-field" for="guest-message">
-          <span>Lời nhắn <small>(không bắt buộc)</small></span>
-          <input id="guest-message" v-model="message" maxlength="1000" placeholder="Một lời nhắn nhỏ" />
+          <span>Lời nhắn</span>
+          <textarea id="guest-message" v-model="message" rows="3" maxlength="1000" placeholder="Một lời nhắn nhỏ"></textarea>
         </label>
         <p v-if="submitError" class="form-error" role="alert">{{ submitError }}</p>
         <button type="submit" :disabled="submitting" :aria-busy="submitting">
@@ -459,5 +459,10 @@ async function submitRSVP() {
     </section>
 
     <div class="foot">Good food. Good friends. Good memories.</div>
+    <nav class="page-controls page-controls--rsvp" aria-label="Điều hướng trang xác nhận">
+      <button type="button" class="page-controls__back" @click="goToPage(1)">← Chi tiết sự kiện</button>
+    </nav>
+    </div>
+    </Transition>
   </main>
 </template>
