@@ -1,0 +1,2 @@
+ALTER TABLE rsvps
+ADD COLUMN IF NOT EXISTS phone varchar(20);

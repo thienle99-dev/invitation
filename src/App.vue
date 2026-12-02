@@ -2,9 +2,12 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 const guestName = ref('');
+const phone = ref('');
 const reply = ref('Chắc chắn mình sẽ đến!');
 const message = ref('');
 const submitted = ref(false);
+const submitting = ref(false);
+const submitError = ref('');
 const starTrail = ref([]);
 const inviteCard = ref(null);
 const starCanvas = ref(null);
@@ -268,8 +271,31 @@ function openDetails() {
   });
 }
 
-function submitRSVP() {
-  submitted.value = true;
+async function submitRSVP() {
+  if (submitting.value) return;
+
+  submitting.value = true;
+  submitError.value = '';
+
+  try {
+    const response = await fetch('/api/rsvp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        guestName: guestName.value,
+        phone: phone.value,
+        reply: reply.value,
+        message: message.value,
+      }),
+    });
+
+    if (!response.ok) throw new Error('RSVP request failed');
+    submitted.value = true;
+  } catch {
+    submitError.value = 'Chưa gửi được xác nhận. Vui lòng thử lại sau.';
+  } finally {
+    submitting.value = false;
+  }
 }
 </script>
 
@@ -395,7 +421,21 @@ function submitRSVP() {
       <form v-if="!submitted" @submit.prevent="submitRSVP">
         <label class="form-field" for="guest-name">
           <span>Tên của bạn</span>
-          <input id="guest-name" v-model.trim="guestName" autocomplete="name" placeholder="Ví dụ: Minh Anh" required />
+          <input id="guest-name" v-model.trim="guestName" autocomplete="name" maxlength="120" placeholder="Ví dụ: Minh Anh" required />
+        </label>
+        <label class="form-field" for="guest-phone">
+          <span>Số điện thoại <small>(không bắt buộc)</small></span>
+          <input
+            id="guest-phone"
+            v-model.trim="phone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            minlength="8"
+            maxlength="20"
+            pattern="[+()0-9 .-]{8,20}"
+            placeholder="Ví dụ: 0912 345 678"
+          />
         </label>
         <label class="form-field" for="attendance-reply">
           <span>Bạn có thể tham dự không?</span>
@@ -406,9 +446,12 @@ function submitRSVP() {
         </label>
         <label class="form-field" for="guest-message">
           <span>Lời nhắn <small>(không bắt buộc)</small></span>
-          <input id="guest-message" v-model="message" placeholder="Một lời nhắn nhỏ" />
+          <input id="guest-message" v-model="message" maxlength="1000" placeholder="Một lời nhắn nhỏ" />
         </label>
-        <button type="submit">GỬI XÁC NHẬN ♡</button>
+        <p v-if="submitError" class="form-error" role="alert">{{ submitError }}</p>
+        <button type="submit" :disabled="submitting" :aria-busy="submitting">
+          {{ submitting ? 'ĐANG GỬI…' : 'GỬI XÁC NHẬN ♡' }}
+        </button>
       </form>
       <div v-else class="thanks" role="status">
         Cảm ơn {{ guestName }}! ♡ Đã hoàn thành xác nhận thử nghiệm.
