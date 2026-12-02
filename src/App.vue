@@ -500,8 +500,8 @@ async function submitRSVP() {
         <label class="form-field" for="guest-transport">
           <span>Bạn di chuyển thế nào?</span>
           <select id="guest-transport" v-model="transport">
-            <option>Tự đi đến</option>
             <option>Liên hệ Chúc</option>
+            <option>Tự đi đến</option>
           </select>
         </label>
         <label class="form-field" for="guest-message">
