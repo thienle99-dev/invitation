@@ -142,8 +142,8 @@ body {
   z-index: 2;
   top: 50%;
   left: 50%;
-  width: min(38vw, 500px);
-  height: min(84vh, 700px);
+  width: min(38vw, 500px, 65vh);
+  aspect-ratio: 0.78;
   perspective: 1800px;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -443,13 +443,6 @@ body {
 
 @keyframes royal-button-open {
   to { opacity: 0; transform: scale(0.68); }
-}
-
-.entrance-date {
-  margin-top: 26px;
-  color: #ead7a9;
-  font: 11px Arial, sans-serif;
-  letter-spacing: 0.28em;
 }
 
 .entrance-overlay-leave-active {
@@ -1071,7 +1064,7 @@ button:hover {
 }
 
 @media (max-width: 600px) {
-  .entrance-doorway { width: min(82vw, 440px); height: min(72svh, 600px); }
+  .entrance-doorway { width: min(68vw, 440px, 56svh); }
   .entrance-doorway::before { border-width: 8px; }
   .entrance-doorway::after { inset: 6px; }
   .entrance-doorway__crown { top: -4.2%; left: 32%; width: 36%; }
