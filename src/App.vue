@@ -554,12 +554,20 @@ async function submitRSVP() {
         </span>
       </div>
       <div class="entrance-doorway" aria-hidden="true">
+        <div class="entrance-doorway__column entrance-doorway__column--left"></div>
+        <div class="entrance-doorway__column entrance-doorway__column--right"></div>
+        <svg class="entrance-doorway__crown" viewBox="0 0 120 44" fill="none" aria-hidden="true">
+          <path d="M4 36h28c12 0 16-8 22-19 3-6 5-9 6-9s3 3 6 9c6 11 10 19 22 19h28M29 30h16m30 0h16M53 14l7-8 7 8m-13 2 6 5 6-5m-6 5v13" stroke="#b58d4c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M17 31l4-4 4 4m70 0 4-4 4 4" stroke="#d4b276" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
         <div class="entrance-door entrance-door--left">
-          <div class="entrance-door__panel"></div>
+          <div class="entrance-door__panel entrance-door__panel--upper"></div>
+          <div class="entrance-door__panel entrance-door__panel--lower"></div>
           <span class="entrance-door__handle"></span>
         </div>
         <div class="entrance-door entrance-door--right">
-          <div class="entrance-door__panel"></div>
+          <div class="entrance-door__panel entrance-door__panel--upper"></div>
+          <div class="entrance-door__panel entrance-door__panel--lower"></div>
           <span class="entrance-door__handle"></span>
         </div>
       </div>
