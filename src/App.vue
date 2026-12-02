@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const guestName = ref('');
 const reply = ref('Chắc chắn mình sẽ đến!');
@@ -9,6 +9,11 @@ const submitting = ref(false);
 const submitError = ref('');
 const activePage = ref(0);
 const pageHeading = ref(null);
+const entranceButton = ref(null);
+const entranceVisible = ref(true);
+const entranceOpening = ref(false);
+const siteRevealed = ref(false);
+const siteInteractionEnabled = ref(false);
 const starTrail = ref([]);
 const inviteCard = ref(null);
 const starCanvas = ref(null);
@@ -29,7 +34,18 @@ let starContext;
 let starMotionQuery;
 let starCanvasWidth = 0;
 let starCanvasHeight = 0;
+let entranceTimer;
+let previousBodyOverflow = '';
+let previousRootOverflow = '';
 const starColors = ['#FFFDF5', '#FFF8E7', '#FFF9EC'];
+const entranceStars = [
+  { x: 41, y: 45, size: 12, delay: 220 },
+  { x: 47, y: 39, size: 10, delay: 460 },
+  { x: 54, y: 46, size: 14, delay: 180 },
+  { x: 59, y: 40, size: 9, delay: 620 },
+  { x: 45, y: 54, size: 9, delay: 720 },
+  { x: 56, y: 56, size: 12, delay: 380 },
+];
 
 const dustColors = ['#e8d9b8', '#e2d1aa', '#f1e4c8', '#eadbbd'];
 
@@ -224,6 +240,11 @@ function handleStarResize() {
 onMounted(() => {
   reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   starMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  previousBodyOverflow = document.body.style.overflow;
+  previousRootOverflow = document.documentElement.style.overflow;
+  document.body.style.overflow = 'hidden';
+  document.documentElement.style.overflow = 'hidden';
+  nextTick(() => entranceButton.value?.focus({ preventScroll: true }));
   updateDustParticles();
   seedStars();
   startStarAnimation();
@@ -238,6 +259,9 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  if (entranceTimer) window.clearTimeout(entranceTimer);
+  document.body.style.overflow = previousBodyOverflow;
+  document.documentElement.style.overflow = previousRootOverflow;
   window.removeEventListener('resize', updateDustParticles);
   window.removeEventListener('resize', handleStarResize);
   window.removeEventListener('pointermove', updateDustParallax);
@@ -280,6 +304,25 @@ function onPageEntered() {
     });
   }, { threshold: 0.14, rootMargin: '0px 0px -36px 0px' });
   revealItems.forEach((item) => revealObserver.observe(item));
+}
+
+function openEntrance() {
+  if (entranceOpening.value) return;
+
+  entranceOpening.value = true;
+  siteRevealed.value = true;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  entranceTimer = window.setTimeout(() => {
+    entranceVisible.value = false;
+  }, reduceMotion ? 0 : 2350);
+}
+
+function finishEntrance() {
+  document.body.style.overflow = previousBodyOverflow;
+  document.documentElement.style.overflow = previousRootOverflow;
+  siteInteractionEnabled.value = true;
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  pageHeading.value?.focus({ preventScroll: true });
 }
 
 async function submitRSVP() {
@@ -332,7 +375,15 @@ async function submitRSVP() {
     </div>
   </div>
   <canvas ref="starCanvas" class="golden-star-canvas" aria-hidden="true"></canvas>
-  <main id="invite" ref="inviteCard" @pointermove.capture="addStarTrail" @pointerleave="clearStarTrail">
+  <main
+    id="invite"
+    ref="inviteCard"
+    :class="{ 'is-revealing': siteRevealed }"
+    :inert="!siteInteractionEnabled"
+    :aria-hidden="siteInteractionEnabled ? undefined : 'true'"
+    @pointermove.capture="addStarTrail"
+    @pointerleave="clearStarTrail"
+  >
     <div class="star-trail" aria-hidden="true">
       <span
         v-for="star in starTrail"
@@ -465,4 +516,62 @@ async function submitRSVP() {
     </div>
     </Transition>
   </main>
+
+  <Transition name="entrance-overlay" @after-leave="finishEntrance">
+    <section
+      v-if="entranceVisible"
+      class="entrance-screen"
+      :class="{ 'is-opening': entranceOpening }"
+      aria-label="Màn hình mở đầu thiệp mời"
+    >
+      <div class="entrance-surface" aria-hidden="true"></div>
+      <div class="entrance-light" aria-hidden="true"></div>
+      <div class="entrance-stars" aria-hidden="true">
+        <span
+          v-for="(star, index) in entranceStars"
+          :key="index"
+          class="entrance-star"
+          :style="{
+            left: `${star.x}%`,
+            top: `${star.y}%`,
+            width: `${star.size}px`,
+            height: `${star.size}px`,
+            '--star-delay': `${star.delay}ms`,
+          }"
+        >
+          <svg viewBox="0 0 100 100" focusable="false">
+            <path d="M50 0 C56 37 63 44 100 50 C63 56 56 63 50 100 C44 63 37 56 0 50 C37 44 44 37 50 0Z" />
+          </svg>
+        </span>
+      </div>
+      <div class="entrance-doorway" aria-hidden="true">
+        <div class="entrance-door entrance-door--left">
+          <div class="entrance-door__panel"></div>
+          <span class="entrance-door__handle"></span>
+        </div>
+        <div class="entrance-door entrance-door--right">
+          <div class="entrance-door__panel"></div>
+          <span class="entrance-door__handle"></span>
+        </div>
+      </div>
+      <div class="entrance-copy">
+        <button
+          ref="entranceButton"
+          class="entrance-open-button"
+          :class="{ 'is-opening': entranceOpening }"
+          type="button"
+          aria-label="Mở cửa và xem thiệp mời"
+          @click="openEntrance"
+        >
+          <svg class="royal-key-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false">
+            <circle cx="16" cy="15" r="9.25" stroke="currentColor" stroke-width="1.8" />
+            <circle cx="16" cy="15" r="4" stroke="currentColor" stroke-width="1.5" />
+            <path d="M22.7 21.7 39 38m-5.1-5.1 4.1-4.1m-8.5-.2 4.1-4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="m11.2 15 3.1 3.1 6.1-6.3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>MỞ CỬA</span>
+        </button>
+      </div>
+    </section>
+  </Transition>
 </template>
