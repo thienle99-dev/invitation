@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const guestName = ref('');
 const reply = ref('Chắc chắn mình sẽ đến!');
+const transport = ref('Tự đi đến');
 const message = ref('');
 const submitted = ref(false);
 const submitting = ref(false);
@@ -338,6 +339,7 @@ async function submitRSVP() {
       body: JSON.stringify({
         guestName: guestName.value,
         reply: reply.value,
+        transport: transport.value,
         message: message.value,
       }),
     });
@@ -493,6 +495,13 @@ async function submitRSVP() {
           <select id="attendance-reply" v-model="reply">
             <option>Chắc chắn mình sẽ đến!</option>
             <option>Tiếc quá, mình không tham dự được</option>
+          </select>
+        </label>
+        <label class="form-field" for="guest-transport">
+          <span>Bạn di chuyển thế nào?</span>
+          <select id="guest-transport" v-model="transport">
+            <option>Tự đi đến</option>
+            <option>Liên hệ Chúc</option>
           </select>
         </label>
         <label class="form-field" for="guest-message">

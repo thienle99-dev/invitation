@@ -5,6 +5,10 @@ CREATE TABLE IF NOT EXISTS rsvps (
     'Chắc chắn mình sẽ đến!',
     'Tiếc quá, mình không tham dự được'
   )),
+  transport text CHECK (transport IS NULL OR transport IN (
+    'Tự đi đến',
+    'Liên hệ Chúc'
+  )),
   message varchar(1000),
   created_at timestamptz NOT NULL DEFAULT now()
 );
