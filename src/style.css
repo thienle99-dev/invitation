@@ -143,7 +143,7 @@ body {
   top: 50%;
   left: 50%;
   width: min(38vw, 500px, 65vh);
-  aspect-ratio: 0.78;
+  aspect-ratio: 0.76;
   perspective: 1800px;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -153,7 +153,7 @@ body {
 .entrance-doorway::after {
   position: absolute;
   content: '';
-  border-radius: 50% 50% 0 0 / 13% 13% 0 0;
+  border-radius: 50% 50% 0 0 / 17% 17% 0 0;
 }
 
 .entrance-doorway::before {
@@ -173,7 +173,7 @@ body {
 .entrance-doorway__column {
   position: absolute;
   z-index: 1;
-  top: 24%;
+  top: 32%;
   bottom: 0;
   width: 6%;
   border: 1px solid #c9a663;
@@ -193,8 +193,8 @@ body {
 
 .entrance-doorway__column::before { top: -8px; }
 .entrance-doorway__column::after { bottom: -8px; }
-.entrance-doorway__column--left { left: 1.5%; }
-.entrance-doorway__column--right { right: 1.5%; }
+.entrance-doorway__column--left { left: 6%; }
+.entrance-doorway__column--right { right: 6%; }
 
 .entrance-doorway__crown {
   position: absolute;
@@ -216,7 +216,8 @@ body {
   border-style: solid;
   background-color: #702d3c;
   background-image:
-    repeating-linear-gradient(90deg, rgba(255, 248, 231, 0.022) 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse at 28% 30%, rgba(255, 248, 231, 0.055), transparent 58%),
+    radial-gradient(ellipse at 72% 72%, rgba(86, 22, 38, 0.055), transparent 54%),
     linear-gradient(90deg, rgba(255, 248, 231, 0.08), transparent 24%, rgba(255, 248, 231, 0.02) 50%, transparent 82%, rgba(255, 248, 231, 0.06));
   backface-visibility: hidden;
   transform-style: preserve-3d;
@@ -225,16 +226,18 @@ body {
 }
 
 .entrance-door--left {
-  left: 9%;
+  left: 12%;
+  width: 38%;
   border-width: 0 1px 0 0;
-  border-radius: 100% 0 0 0 / 28% 0 0 0;
+  border-radius: 100% 0 0 0 / 23% 0 0 0;
   transform-origin: left center;
 }
 
 .entrance-door--right {
-  right: 9%;
+  right: 12%;
+  width: 38%;
   border-width: 0 0 0 1px;
-  border-radius: 0 100% 0 0 / 0 28% 0 0;
+  border-radius: 0 100% 0 0 / 0 23% 0 0;
   transform-origin: right center;
 }
 
@@ -248,21 +251,21 @@ body {
 
 .entrance-door__panel {
   position: absolute;
-  right: 10%;
-  left: 10%;
+  right: 13%;
+  left: 13%;
   border: 3px double rgba(230, 204, 143, 0.94);
   border-radius: 2px;
 }
 
 .entrance-door__panel--upper {
-  top: 10%;
-  height: 49%;
+  top: 9%;
+  height: 58%;
   border-radius: 50% 50% 2px 2px / 18% 18% 2px 2px;
 }
 
 .entrance-door__panel--lower {
   bottom: 8%;
-  height: 24%;
+  height: 21%;
 }
 
 .entrance-door__panel::before {
@@ -276,7 +279,7 @@ body {
 
 .entrance-door__handle {
   position: absolute;
-  top: 53%;
+  top: 50%;
   width: 15px;
   height: 29px;
   border: 1px solid #e0c27e;
@@ -1064,7 +1067,7 @@ button:hover {
 }
 
 @media (max-width: 600px) {
-  .entrance-doorway { width: min(68vw, 440px, 56svh); }
+  .entrance-doorway { width: min(68vw, 440px, 55svh); }
   .entrance-doorway::before { border-width: 8px; }
   .entrance-doorway::after { inset: 6px; }
   .entrance-doorway__crown { top: -4.2%; left: 32%; width: 36%; }
