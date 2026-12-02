@@ -5,7 +5,7 @@ const guestName = ref('');
 const reply = ref('Chắc chắn mình sẽ đến!');
 const message = ref('');
 const submitted = ref(false);
-const inkTrail = ref([]);
+const starTrail = ref([]);
 const inviteCard = ref(null);
 const starCanvas = ref(null);
 const mapUrl = 'https://maps.app.goo.gl/hiutpiepV77BgCFP6';
@@ -78,7 +78,7 @@ function resetDustParallax() {
   dustLayer.value?.style.setProperty('--parallax-y', '0px');
 }
 
-function addInkTrail(event) {
+function addStarTrail(event) {
   if (reduceMotionQuery?.matches || !inviteCard.value) return;
 
   const bounds = inviteCard.value.getBoundingClientRect();
@@ -91,19 +91,20 @@ function addInkTrail(event) {
 
   lastInkPoint = { x, y };
   lastInkTime = now;
-  inkTrail.value.push({
+  starTrail.value.push({
     id: nextInkId++,
     x,
     y,
-    size: 20 + Math.random() * 24,
+    size: 24 + Math.random() * 8,
     rotation: Math.random() * 360,
-    opacity: 0.1 + Math.random() * 0.07,
+    opacity: 0.55 + Math.random() * 0.25,
+    color: Math.random() < 0.5 ? '#FFFDF5' : '#FFF8E7',
   });
 
-  if (inkTrail.value.length > 28) inkTrail.value.shift();
+  if (starTrail.value.length > 24) starTrail.value.shift();
 }
 
-function clearInkTrail() {
+function clearStarTrail() {
   lastInkPoint = null;
 }
 
@@ -295,20 +296,25 @@ function submitRSVP() {
     </div>
   </div>
   <canvas ref="starCanvas" class="golden-star-canvas" aria-hidden="true"></canvas>
-  <main id="invite" ref="inviteCard" @pointermove="addInkTrail" @pointerleave="clearInkTrail">
-    <div class="ink-trail" aria-hidden="true">
+  <main id="invite" ref="inviteCard" @pointermove.capture="addStarTrail" @pointerleave="clearStarTrail">
+    <div class="star-trail" aria-hidden="true">
       <span
-        v-for="spot in inkTrail"
-        :key="spot.id"
-        class="ink-trail__spot"
+        v-for="star in starTrail"
+        :key="star.id"
+        class="star-trail__star"
         :style="{
-          left: `${spot.x}px`,
-          top: `${spot.y}px`,
-          '--ink-size': `${spot.size}px`,
-          '--ink-rotation': `${spot.rotation}deg`,
-          '--ink-opacity': spot.opacity,
+          left: `${star.x}px`,
+          top: `${star.y}px`,
+          '--trail-size': `${star.size}px`,
+          '--trail-rotation': `${star.rotation}deg`,
+          '--trail-opacity': star.opacity,
+          '--trail-color': star.color,
         }"
-      ></span>
+      >
+        <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <path d="M50 0 C56 37 63 44 100 50 C63 56 56 63 50 100 C44 63 37 56 0 50 C37 44 44 37 50 0Z" />
+        </svg>
+      </span>
     </div>
     <section class="hero">
       <div class="frame"></div>
